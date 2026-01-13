@@ -20,3 +20,4 @@ class Config:
     USE_DEXSCREENER = False
     CONCURRENCY = 20
     HISTORY_DAYS = 7
+    BASE_URL="https://public-api.birdeye.so"

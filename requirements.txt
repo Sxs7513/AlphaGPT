@@ -1,0 +1,13 @@
+torch
+loguru
+pandas
+solders
+solana
+tqdm
+sqlalchemy
+psycopg2-binary
+httpx
+aiohttp
+numpy
+scipy
+scikit-learn
