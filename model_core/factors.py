@@ -40,12 +40,18 @@ class FeatureEngineer:
         v = raw_dict['volume']
         liq = raw_dict['liquidity']
         fdv = raw_dict['fdv']
-        
+
+        """ 对数收益率 """
         ret = torch.log(c / (torch.roll(c, 1, dims=1) + 1e-9))
+        """ 流动性健康度 """
         liq_score = MemeIndicators.liquidity_health(liq, fdv)
+        """ 买卖不平衡度 """
         pressure = MemeIndicators.buy_sell_imbalance(c, o, h, l)
+        """ FOMO 加速度 """
         fomo = MemeIndicators.fomo_acceleration(v)
+        """ 拉盘偏离度 """
         dev = MemeIndicators.pump_deviation(c)
+        """ 对数成交量 """
         log_vol = torch.log1p(v)
         
         def robust_norm(t):

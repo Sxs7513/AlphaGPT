@@ -10,43 +10,52 @@ class BirdeyeProvider(DataProvider):
         self.base_url = "https://public-api.birdeye.so"
         self.headers = {
             "X-API-KEY": Config.BIRDEYE_API_KEY,
-            "accept": "application/json"
+            "accept": "application/json",
+            "x-chain": "solana"
         }
         self.semaphore = asyncio.Semaphore(Config.CONCURRENCY)
         
-    async def get_trending_tokens(self, limit=100):
+    async def get_trending_tokens(self, limit=500):
+        all_results = []
+        batch_size = 20
+        num_batches = limit // batch_size
         url = f"{self.base_url}/defi/token_trending"
-        params = {
-            "sort_by": "rank",
-            "sort_type": "asc",
-            "offset": "0",
-            "limit": str(limit)
-        }
-        
+
         async with aiohttp.ClientSession(headers=self.headers) as session:
-            try:
-                async with session.get(url, params=params) as resp:
-                    if resp.status == 200:
-                        data = await resp.json()
-                        raw_list = data.get('data', {}).get('tokens', [])
-                        
-                        results = []
-                        for t in raw_list:
-                            results.append({
-                                'address': t['address'],
-                                'symbol': t.get('symbol', 'UNKNOWN'),
-                                'name': t.get('name', 'UNKNOWN'),
-                                'decimals': t.get('decimals', 6),
-                                'liquidity': t.get('liquidity', 0),
-                                'fdv': t.get('fdv', 0)
-                            })
-                        return results
-                    else:
-                        logger.error(f"Birdeye Trending Error: {resp.status}")
-                        return []
-            except Exception as e:
-                logger.error(f"Birdeye Trending Exception: {e}")
-                return []
+            for i in range(num_batches):
+                params = {
+                    "sort_by": "rank",
+                    "sort_type": "asc",
+                    "offset": i * batch_size,
+                    "limit": batch_size
+                }
+                try:
+                    async with session.get(url, params=params, headers=self.headers) as resp:
+                        if resp.status == 200:
+                            data = await resp.json()
+                            raw_list = data.get('data', {}).get('tokens', [])
+                            if not raw_list:
+                                logger.info(f"Birdeye Trending: No more tokens found, stopping.")
+                                break
+                            
+                            for t in raw_list:
+                                all_results.append({
+                                    'address': t['address'],
+                                    'symbol': t.get('symbol', 'UNKNOWN'),
+                                    'name': t.get('name', 'UNKNOWN'),
+                                    'decimals': t.get('decimals', 6),
+                                    'liquidity': t.get('liquidity', 0),
+                                    'fdv': t.get('fdv', 0)
+                                })
+                            logger.info(f"Birdeye Trending: Fetched batch {i+1}/{num_batches}")
+                            await asyncio.sleep(0.05)
+                        else:
+                            logger.error(f"Birdeye Trending Error: {resp.status} on batch {i+1}")
+                except Exception as e:
+                    logger.error(f"Birdeye Trending Exception on batch {i+1}: {e}")
+
+        logger.info(f"Birdeye Trending: Total fetched {len(all_results)} tokens.")
+        return all_results
 
     async def get_token_history(self, session, address, days=Config.HISTORY_DAYS):
         time_to = int(datetime.now().timestamp())

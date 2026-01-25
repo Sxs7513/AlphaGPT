@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Config:
-    DB_USER = os.getenv("DB_USER", "postgres")
+    DB_USER = os.getenv("DB_USER", "sxs")
     DB_PASSWORD = os.getenv("DB_PASSWORD", "password")
     DB_HOST = os.getenv("DB_HOST", "localhost")
     DB_PORT = os.getenv("DB_PORT", "5432")
@@ -16,7 +16,7 @@ class Config:
     MIN_FDV = 10000000.0            
     MAX_FDV = float('inf') 
     BIRDEYE_API_KEY = os.getenv("BIRDEYE_API_KEY", "")
-    BIRDEYE_IS_PAID = True
+    BIRDEYE_IS_PAID = False
     USE_DEXSCREENER = False
     CONCURRENCY = 20
     HISTORY_DAYS = 7
